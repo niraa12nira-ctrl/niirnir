@@ -12,6 +12,14 @@
 <section id="report" class="page hidden"><div class="card"><h3>Pengeluaran bulan ini</h3><div id="reports"></div></div><div class="card"><h3>Backup dan pemulihan</h3><p class="small">Ekspor file JSON untuk menyimpan salinan. Impor untuk memulihkan data.</p><button id="export">Unduh backup</button> <label class="btn">Impor backup<input id="import" type="file" accept="application/json" hidden></label> <button id="clear" style="background:#b94755">Hapus data</button></div></section>
 <p class="small" style="text-align:center">MY FINANCE • Versi awal</p></main>
 <script>
+const $=x=>document.getElementById(x),
+today=()=>new Date().toISOString().slice(0,10),
+rp=n=>new Intl.NumberFormat('id-ID',{
+ style:'currency',
+ currency:'IDR',
+ maximumFractionDigits:0
+}).format(n||0);
+
 function formatAngka(n){
  return String(n).replace(/\D/g,'').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 }
@@ -20,12 +28,29 @@ function angkaAsli(n){
  return Number(String(n).replace(/\./g,''))||0;
 }
 
+let data={
+ tx:[],
+ budgets:[
+  {name:'Kebutuhan',amount:1000000},
+  {name:'Tabungan',amount:750000},
+  {name:'Keinginan',amount:500000},
+  {name:'Dana darurat',amount:250000}
+ ],
+ salary:2500000,
+ goal:{name:'Dana darurat',target:5000000},
+ deposits:[],
+ debts:[]
+},
+cursor=new Date(),
+theme=localStorage.getItem('mf-theme')||'light';
+
+document.documentElement.dataset.theme=theme;
+
+$('theme').textContent=theme==='dark'?'☀':'☾';
+
 $('salary').addEventListener('input',e=>{
  e.target.value=formatAngka(e.target.value);
-});
-let data={tx:[],budgets:[{name:'Kebutuhan',amount:1000000},{name:'Tabungan',amount:750000},{name:'Keinginan',amount:500000},{name:'Dana darurat',amount:250000}],salary:2500000,goal:{name:'Dana darurat',target:5000000},deposits:[],debts:[]},cursor=new Date(),theme=localStorage.getItem('mf-theme')||'light';
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function save(){localStorage.setItem('my-finance-v1',JSON.stringify(data));render()}
+});{localStorage.setItem('my-finance-v1',JSON.stringify(data));render()}
 function txrow(t){return `<div class="row"><div><b>${esc(t.cat)}</b><div class="small">${esc(t.date)} · ${esc(t.note||'-')}</div></div><b class="${t.type}">${t.type==='in'?'+':'−'}${rp(t.amount)}</b></div>`}
 function exportData(){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.href=u;a.download='my-finance-backup-'+today()+'.json';a.click();URL.revokeObjectURL(u)}
 function render(){let m=today().slice(0,7),mt=data.tx.filter(t=>t.date.slice(0,7)===m),ins=mt.filter(t=>t.type==='in').reduce((s,t)=>s+t.amount,0),outs=mt.filter(t=>t.type==='out').reduce((s,t)=>s+t.amount,0),allin=data.tx.filter(t=>t.type==='in').reduce((s,t)=>s+t.amount,0),allout=data.tx.filter(t=>t.type==='out').reduce((s,t)=>s+t.amount,0),saved=data.deposits.reduce((s,d)=>s+d.amount,0);
